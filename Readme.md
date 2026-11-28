@@ -102,6 +102,19 @@ credential identify a series independently of any indicator settings.
 These are sampled prices. The latest observation can represent a partial day.
 [CoinGecko Demo market chart documentation](https://docs.coingecko.com/demo/reference/coins-id-market-chart)
 
+### Chart endpoint
+
+`GET /api/coins/bitcoin/analysis?currency=usd&days=90&interval=daily&sma=20&ema=50`
+returns the price, SMA and EMA at each UTC timestamp in `points`. The query
+values shown are the defaults. Days and both periods accept integers from
+1 through 365. Only the daily interval is supported.
+
+The response names the coin, currency and `coingecko_aggregate` source.
+`latestObservationAt` is the newest provider sample (null for an empty
+series). `retrievedAt` records when the backend fetched the series and stays
+the same on a cache hit. An intraday tail can be the newest sample even
+while its daily overlays are null.
+
 ### Daily moving averages
 
 Call `await manager.GetDailyAnalysisAsync("bitcoin", days: 90, smaPeriod: 20, emaPeriod: 50)`.

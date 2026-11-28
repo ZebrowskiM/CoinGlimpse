@@ -9,7 +9,12 @@ namespace CoinGlimpse.External.Crypto
     public sealed record DailyIndicatorPoint(DateTimeOffset Timestamp, decimal Price, decimal? Sma, decimal? Ema);
 
     public sealed record DailyPriceAnalysis(string CoinId, string Currency, DateTimeOffset RetrievedAt,
-        int SmaPeriod, int EmaPeriod, IReadOnlyList<DailyIndicatorPoint> Points);
+        int SmaPeriod, int EmaPeriod, IReadOnlyList<DailyIndicatorPoint> Points)
+    {
+        public string Source => "coingecko_aggregate";
+        public string Interval => "daily";
+        public DateTimeOffset? LatestObservationAt => Points.Count == 0 ? null : Points[^1].Timestamp;
+    }
 
     public partial class CryptoManager
     {

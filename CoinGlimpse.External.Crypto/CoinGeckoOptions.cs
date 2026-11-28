@@ -14,6 +14,8 @@ namespace CoinGlimpse.External.Crypto
         public TimeSpan ListRefreshBackoff { get; set; } = TimeSpan.FromMinutes(1);
         public TimeSpan QuoteCacheDuration { get; set; } = TimeSpan.FromSeconds(60);
         public TimeSpan QuoteMaxAge { get; set; } = TimeSpan.FromMinutes(5);
+        public TimeSpan HistoryCacheDuration { get; set; } = TimeSpan.FromMinutes(5);
+        public int HistoryCacheCapacity { get; set; } = 128;
         public int QuoteCacheCapacity { get; set; } = 128;
         public int MaxRetryAttempts { get; set; } = 2;
         public bool EnableRequestLogging { get; set; }

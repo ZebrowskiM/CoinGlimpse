@@ -454,6 +454,42 @@ public class CryptoManagerTests
         Assert.IsTrue(series.RetrievedAt > series.Prices[1].Timestamp);
     }
 
+    [TestMethod]
+    public async Task DailyHistorySharesNormalizedReadsAndRefreshesOnDemandAtExpiry()
+    {
+        var clock = new QuoteClock();
+        var cache = new CoinHistoryCache(clock);
+        var calls = 0;
+        using var handler = new StubHttpMessageHandler(_ =>
+        {
+            calls++;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"prices":[[1000,42]]}""") };
+        });
+        var options = new CoinGeckoOptions { HistoryCacheDuration = TimeSpan.FromSeconds(10), HistoryCacheCapacity = 2 };
+        CryptoManager Manager() => new(new HttpClient(handler, disposeHandler: false),
+            NullLogger<CryptoManager>.Instance, Options.Create(options), clock: clock, historyCache: cache);
+
+        var first = await Manager().GetDailyPriceHistoryAsync(" BTC ", 30, " Eur ");
+        clock.Now += TimeSpan.FromSeconds(9);
+        Assert.AreSame(first, await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur"));
+        Assert.AreEqual(1, calls);
+        clock.Now += TimeSpan.FromSeconds(1);
+        Assert.AreEqual(clock.Now, (await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur")).RetrievedAt);
+        Assert.AreEqual(2, calls);
+
+        clock.Now += TimeSpan.FromSeconds(1);
+        await Manager().GetDailyPriceHistoryAsync("btc", 7, "eur");
+        clock.Now += TimeSpan.FromSeconds(1);
+        await Manager().GetDailyPriceHistoryAsync("btc", 7, "usd");
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        Assert.AreEqual(5, calls);
+        options.ApiKey = "second-fixture-key";
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        options.BaseUrl = "https://fixture.example/api/v3/";
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        Assert.AreEqual(7, calls);
+    }
+
     private sealed class QuoteClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;

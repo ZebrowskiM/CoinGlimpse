@@ -90,10 +90,15 @@ capped at 30 seconds. Responses larger than 10 MB are rejected.
 ## Daily price history
 
 Call `await manager.GetDailyPriceHistoryAsync("bitcoin", days: 90)` to fetch
-CoinGecko aggregate prices in USD, or pass another quote currency. Each call
+CoinGecko aggregate prices in USD, or pass another quote currency. On a cache miss the client
 makes an on-demand market-chart request with `interval=daily` and accepts
 1–365 days. The result contains decimal prices in chronological order, the
 provider’s original UTC observation timestamps and a separate retrieval time.
+The host shares up to 128 series for five minutes by default. Set
+`CoinGecko:HistoryCacheDuration` and `CoinGecko:HistoryCacheCapacity` to tune
+retention (zero disables storage). Equivalent reads share a fetch and preserve
+the retrieval time. Coin ID, currency, lookback, interval, provider, plan and
+credential identify a series independently of any indicator settings.
 These are sampled prices. The latest observation can represent a partial day.
 [CoinGecko Demo market chart documentation](https://docs.coingecko.com/demo/reference/coins-id-market-chart)
 

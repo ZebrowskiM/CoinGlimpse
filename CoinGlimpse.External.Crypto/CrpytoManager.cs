@@ -25,6 +25,7 @@ namespace CoinGlimpse.External.Crypto
         private readonly ILogger<CryptoManager> _logger;
         private readonly CoinGeckoOptions _options;
         private readonly TimeProvider _clock;
+        private readonly CoinHistoryCache _history;
         private readonly CoinCatalogCache _catalog;
 
         public CryptoManager(
@@ -33,7 +34,8 @@ namespace CoinGlimpse.External.Crypto
             IOptions<CoinGeckoOptions> options,
             CoinCatalogCache catalog = null,
             CoinQuoteCache quoteCache = null,
-            TimeProvider clock = null)
+            TimeProvider clock = null,
+            CoinHistoryCache historyCache = null)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -42,6 +44,7 @@ namespace CoinGlimpse.External.Crypto
             _clock = clock ?? quoteCache?.Clock ?? TimeProvider.System;
             _catalog = catalog ?? new CoinCatalogCache(_clock);
             _quoteCache = quoteCache ?? new CoinQuoteCache(_clock);
+            _history = historyCache ?? new CoinHistoryCache(_clock);
             ValidateBaseUrl();
             ConfigureHttpClient();
         }

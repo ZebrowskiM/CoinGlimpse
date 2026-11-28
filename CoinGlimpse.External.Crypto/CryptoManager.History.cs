@@ -13,6 +13,13 @@ namespace CoinGlimpse.External.Crypto
     public sealed record DailyPriceHistory(string CoinId, string Currency, DateTimeOffset RetrievedAt,
         IReadOnlyList<PriceObservation> Prices);
 
+    public sealed class CoinHistoryCache(TimeProvider clock)
+    {
+        internal readonly record struct Key(CoinQuoteCache.Provider Provider, string CoinId, string Currency,
+            int Days, string Interval);
+        internal OnDemandCache<Key, DailyPriceHistory> Series { get; } = new(clock, series => series.RetrievedAt);
+    }
+
     public partial class CryptoManager
     {
         public async Task<DailyPriceHistory> GetDailyPriceHistoryAsync(string coinId, int days,
@@ -29,10 +36,25 @@ namespace CoinGlimpse.External.Crypto
             if (unit.Length is < 2 or > 10 || !unit.All(char.IsAsciiLetterOrDigit))
                 throw new ArgumentException("Provide a 2 to 10 character alphanumeric currency code.", nameof(currency));
 
+            cancellationToken.ThrowIfCancellationRequested();
+            var apiKey = _options.ApiKey;
+            var provider = new CoinQuoteCache.Provider(_httpClient.BaseAddress, _options.Plan, ConvertCredentialToHash(apiKey));
+            var key = new CoinHistoryCache.Key(provider, id, unit, days, "daily");
+            var pending = _history.Series.GetOrFetch(key, _options.HistoryCacheDuration, _options.HistoryCacheCapacity,
+                () => FetchHistoryAsync(key, apiKey), out _);
+            return await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<DailyPriceHistory> FetchHistoryAsync(CoinHistoryCache.Key key, string apiKey)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
+            var cancellationToken = timeout.Token;
+            var id = key.CoinId;
+            var unit = key.Currency;
             const string endpoint = "coins/{id}/market_chart";
             var uri = $"coins/{Uri.EscapeDataString(id)}/market_chart?vs_currency={unit}" +
-                $"&days={days.ToString(CultureInfo.InvariantCulture)}&interval=daily";
-            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken).ConfigureAwait(false);
+                $"&days={key.Days.ToString(CultureInfo.InvariantCulture)}&interval={key.Interval}";
+            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (key.Provider.Plan, apiKey)).ConfigureAwait(false);
             var chart = await ReadJsonAsync<MarketChart>(response, endpoint, cancellationToken).ConfigureAwait(false);
             if (chart.Prices == null)
                 throw new JsonException("Historical response is missing prices.");

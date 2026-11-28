@@ -490,6 +490,41 @@ public class CryptoManagerTests
         Assert.AreEqual(7, calls);
     }
 
+    [TestMethod]
+    public async Task DailyAnalysisAlignsAveragesRestartsAfterGapsAndReusesHistory()
+    {
+        // UTC days 1–4, an intraday observation, then days 6–8.
+        const string json = """
+            {"prices":[[0,10],[86400000,12],[172800000,14],[259200000,13],
+                       [302400000,99],[432000000,20],[518400000,22],[604800000,24]]}
+            """;
+        int calls = 0;
+        var handler = new StubHttpMessageHandler(_ =>
+        {
+            calls++;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
+        });
+        var manager = CreateManager(handler, CoinGeckoPlan.Demo);
+        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+            manager.GetDailyAnalysisAsync("bitcoin", 8, 0, 3));
+        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+            manager.GetDailyAnalysisAsync("bitcoin", 8, 3, 366));
+        Assert.AreEqual(0, calls);
+
+        var first = await manager.GetDailyAnalysisAsync("bitcoin", 8, 3, 3);
+        CollectionAssert.AreEqual(new decimal?[] { null, null, 12, 13, null, null, null, 22 },
+            first.Points.Select(p => p.Sma).ToArray());
+        CollectionAssert.AreEqual(new decimal?[] { null, null, 12, 12.5m, null, null, null, 22 },
+            first.Points.Select(p => p.Ema).ToArray());
+        Assert.AreEqual(DateTimeOffset.FromUnixTimeMilliseconds(302400000), first.Points[4].Timestamp);
+        Assert.AreEqual(99m, first.Points[4].Price);
+        var changed = await manager.GetDailyAnalysisAsync(" BITCOIN ", 8, 2, 1);
+        Assert.AreEqual(13.5m, changed.Points[3].Sma);
+        Assert.AreEqual(13m, changed.Points[3].Ema);
+        Assert.AreEqual(first.RetrievedAt, changed.RetrievedAt);
+        Assert.AreEqual(1, calls);
+    }
+
     private sealed class QuoteClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;

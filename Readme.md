@@ -102,6 +102,21 @@ credential identify a series independently of any indicator settings.
 These are sampled prices. The latest observation can represent a partial day.
 [CoinGecko Demo market chart documentation](https://docs.coingecko.com/demo/reference/coins-id-market-chart)
 
+### Daily moving averages
+
+Call `await manager.GetDailyAnalysisAsync("bitcoin", days: 90, smaPeriod: 20, emaPeriod: 50)`.
+Each point retains the original UTC timestamp and price. Both averages use
+consecutive, unique midnight UTC samples up to the series retrieval time.
+Intraday points (including a partial-day tail), duplicate midnight samples and
+future observations retain their prices with null overlays. A missing or
+ambiguous midnight restarts both warm-up periods on the next eligible day.
+
+Periods are independently selectable from 1 to 365. The SMA is the mean of
+the most recent N eligible prices. The EMA starts with the first N prices’
+arithmetic mean and then adds `2 / (N + 1) × (price − previous EMA)` to the
+previous EMA. Each overlay is null during its own warm-up. Changing periods
+reuses the cached series within its TTL.
+
 ## Watchlist quotes
 
 Call `GET /api/watchlist?ids=bitcoin,ethereum&currency=usd` with one to 50

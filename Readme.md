@@ -87,6 +87,49 @@ The client uses a 30-second timeout, disables automatic redirects, and observes
 request cancellation. Retry delays honor `Retry-After` when supplied and are
 capped at 30 seconds. Responses larger than 10 MB are rejected.
 
+## Daily price history
+
+Call `await manager.GetDailyPriceHistoryAsync("bitcoin", days: 90)` to fetch
+CoinGecko aggregate prices in USD, or pass another quote currency. On a cache miss the client
+makes an on-demand market-chart request with `interval=daily` and accepts
+1–365 days. The result contains decimal prices in chronological order, the
+provider’s original UTC observation timestamps and a separate retrieval time.
+The host shares up to 128 series for five minutes by default. Set
+`CoinGecko:HistoryCacheDuration` and `CoinGecko:HistoryCacheCapacity` to tune
+retention (zero disables storage). Equivalent reads share a fetch and preserve
+the retrieval time. Coin ID, currency, lookback, interval, provider, plan and
+credential identify a series independently of any indicator settings.
+These are sampled prices. The latest observation can represent a partial day.
+[CoinGecko Demo market chart documentation](https://docs.coingecko.com/demo/reference/coins-id-market-chart)
+
+### Chart endpoint
+
+`GET /api/coins/bitcoin/analysis?currency=usd&days=90&interval=daily&sma=20&ema=50`
+returns the price, SMA and EMA at each UTC timestamp in `points`. The query
+values shown are the defaults. Days and both periods accept integers from
+1 through 365. Only the daily interval is supported.
+
+The response names the coin, currency and `coingecko_aggregate` source.
+`latestObservationAt` is the newest provider sample (null for an empty
+series). `retrievedAt` records when the backend fetched the series and stays
+the same on a cache hit. An intraday tail can be the newest sample even
+while its daily overlays are null.
+
+### Daily moving averages
+
+Call `await manager.GetDailyAnalysisAsync("bitcoin", days: 90, smaPeriod: 20, emaPeriod: 50)`.
+Each point retains the original UTC timestamp and price. Both averages use
+consecutive, unique midnight UTC samples up to the series retrieval time.
+Intraday points (including a partial-day tail), duplicate midnight samples and
+future observations retain their prices with null overlays. A missing or
+ambiguous midnight restarts both warm-up periods on the next eligible day.
+
+Periods are independently selectable from 1 to 365. The SMA is the mean of
+the most recent N eligible prices. The EMA starts with the first N prices’
+arithmetic mean and then adds `2 / (N + 1) × (price − previous EMA)` to the
+previous EMA. Each overlay is null during its own warm-up. Changing periods
+reuses the cached series within its TTL.
+
 ## Watchlist quotes
 
 Call `GET /api/watchlist?ids=bitcoin,ethereum&currency=usd` with one to 50

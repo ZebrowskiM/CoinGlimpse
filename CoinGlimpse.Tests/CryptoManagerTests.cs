@@ -426,6 +426,105 @@ public class CryptoManagerTests
         Assert.AreEqual(4, calls);
     }
 
+    [TestMethod]
+    public async Task DailyHistoryRequestsDailySamplesAndPreservesUtcTimesAndDecimalPrices()
+    {
+        var calls = 0;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            calls++;
+            Assert.AreEqual("/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=365&interval=daily",
+                request.RequestUri.PathAndQuery);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"prices":[[1700086400000,2],[1700000000123,0.000000123]]}""")
+            };
+        });
+        var manager = CreateManager(handler, CoinGeckoPlan.Demo);
+        foreach (var days in new[] { 0, 366 })
+            await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() => manager.GetDailyPriceHistoryAsync("bitcoin", days));
+        Assert.AreEqual(0, calls);
+        var series = await manager.GetDailyPriceHistoryAsync(" Bitcoin ", 365, " EUR ");
+        Assert.AreEqual(1, calls);
+        Assert.AreEqual("bitcoin", series.CoinId);
+        Assert.AreEqual("EUR", series.Currency);
+        Assert.AreEqual(2, series.Prices.Count);
+        Assert.AreEqual(DateTimeOffset.FromUnixTimeMilliseconds(1700000000123), series.Prices[0].Timestamp);
+        Assert.AreEqual(0.000000123m, series.Prices[0].Price);
+        Assert.IsTrue(series.RetrievedAt > series.Prices[1].Timestamp);
+    }
+
+    [TestMethod]
+    public async Task DailyHistorySharesNormalizedReadsAndRefreshesOnDemandAtExpiry()
+    {
+        var clock = new QuoteClock();
+        var cache = new CoinHistoryCache(clock);
+        var calls = 0;
+        using var handler = new StubHttpMessageHandler(_ =>
+        {
+            calls++;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"prices":[[1000,42]]}""") };
+        });
+        var options = new CoinGeckoOptions { HistoryCacheDuration = TimeSpan.FromSeconds(10), HistoryCacheCapacity = 2 };
+        CryptoManager Manager() => new(new HttpClient(handler, disposeHandler: false),
+            NullLogger<CryptoManager>.Instance, Options.Create(options), clock: clock, historyCache: cache);
+
+        var first = await Manager().GetDailyPriceHistoryAsync(" BTC ", 30, " Eur ");
+        clock.Now += TimeSpan.FromSeconds(9);
+        Assert.AreSame(first, await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur"));
+        Assert.AreEqual(1, calls);
+        clock.Now += TimeSpan.FromSeconds(1);
+        Assert.AreEqual(clock.Now, (await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur")).RetrievedAt);
+        Assert.AreEqual(2, calls);
+
+        clock.Now += TimeSpan.FromSeconds(1);
+        await Manager().GetDailyPriceHistoryAsync("btc", 7, "eur");
+        clock.Now += TimeSpan.FromSeconds(1);
+        await Manager().GetDailyPriceHistoryAsync("btc", 7, "usd");
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        Assert.AreEqual(5, calls);
+        options.ApiKey = "second-fixture-key";
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        options.BaseUrl = "https://fixture.example/api/v3/";
+        await Manager().GetDailyPriceHistoryAsync("btc", 30, "eur");
+        Assert.AreEqual(7, calls);
+    }
+
+    [TestMethod]
+    public async Task DailyAnalysisAlignsAveragesRestartsAfterGapsAndReusesHistory()
+    {
+        // UTC days 1–4, an intraday observation, then days 6–8.
+        const string json = """
+            {"prices":[[0,10],[86400000,12],[172800000,14],[259200000,13],
+                       [302400000,99],[432000000,20],[518400000,22],[604800000,24]]}
+            """;
+        int calls = 0;
+        var handler = new StubHttpMessageHandler(_ =>
+        {
+            calls++;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
+        });
+        var manager = CreateManager(handler, CoinGeckoPlan.Demo);
+        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+            manager.GetDailyAnalysisAsync("bitcoin", 8, 0, 3));
+        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+            manager.GetDailyAnalysisAsync("bitcoin", 8, 3, 366));
+        Assert.AreEqual(0, calls);
+
+        var first = await manager.GetDailyAnalysisAsync("bitcoin", 8, 3, 3);
+        CollectionAssert.AreEqual(new decimal?[] { null, null, 12, 13, null, null, null, 22 },
+            first.Points.Select(p => p.Sma).ToArray());
+        CollectionAssert.AreEqual(new decimal?[] { null, null, 12, 12.5m, null, null, null, 22 },
+            first.Points.Select(p => p.Ema).ToArray());
+        Assert.AreEqual(DateTimeOffset.FromUnixTimeMilliseconds(302400000), first.Points[4].Timestamp);
+        Assert.AreEqual(99m, first.Points[4].Price);
+        var changed = await manager.GetDailyAnalysisAsync(" BITCOIN ", 8, 2, 1);
+        Assert.AreEqual(13.5m, changed.Points[3].Sma);
+        Assert.AreEqual(13m, changed.Points[3].Ema);
+        Assert.AreEqual(first.RetrievedAt, changed.RetrievedAt);
+        Assert.AreEqual(1, calls);
+    }
+
     private sealed class QuoteClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;

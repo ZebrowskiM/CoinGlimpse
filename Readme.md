@@ -205,6 +205,16 @@ parsing, mapping, and caching; it does not measure real network latency.
 
 ## Current tickers by exchange
 
+Populate a venue picker with `GET /api/exchanges` or
+`CryptoManager.GetExchangesAsync()`. The result contains a `retrievedAt` timestamp
+and an `exchanges` array of `{ "id": "kraken", "name": "Kraken" }` entries.
+Use the name for display and pass the ID to the ticker route.
+
+The exchange list loads on demand. The sample host shares equivalent reads for
+one hour across requests, scoped by provider, plan, and API key. Configure
+`CoinGecko:ExchangeListCacheDuration` and `CoinGecko:ExchangeListCacheCapacity`
+(default 32 provider/credential combinations) to adjust retention.
+
 `GET /api/coins/bitcoin/tickers?exchangeId=kraken&page=1` requests one page for
 one CoinGecko coin ID and exchange ID. The page defaults to 1. Request the next
 page explicitly to read more pairs. An empty ticker list is a successful read.

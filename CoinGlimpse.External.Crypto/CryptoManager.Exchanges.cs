@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace CoinGlimpse.External.Crypto
+{
+    public sealed record ExchangeListItem(string Id, string Name);
+    public sealed record ExchangeList(DateTimeOffset RetrievedAt, IReadOnlyList<ExchangeListItem> Exchanges);
+
+    public sealed class ExchangeDiscoveryCache(TimeProvider clock)
+    {
+        internal OnDemandCache<CoinQuoteCache.Provider, ExchangeList> Lists { get; } =
+            new(clock, list => list.RetrievedAt);
+    }
+
+    public partial class CryptoManager
+    {
+        private readonly ExchangeDiscoveryCache _exchanges;
+
+        public Task<ExchangeList> GetExchangesAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var apiKey = _options.ApiKey;
+            var provider = new CoinQuoteCache.Provider(_httpClient.BaseAddress, _options.Plan, ConvertCredentialToHash(apiKey));
+            var pending = _exchanges.Lists.GetOrFetch(provider, _options.ExchangeListCacheDuration,
+                _options.ExchangeListCacheCapacity, () => FetchExchangesAsync(provider.Plan, apiKey), out _);
+            return pending.WaitAsync(cancellationToken);
+        }
+
+        private async Task<ExchangeList> FetchExchangesAsync(CoinGeckoPlan plan, string apiKey)
+        {
+            const string endpoint = "exchanges/list";
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
+            using var response = await SendWithRetryAsync(endpoint, endpoint, timeout.Token, (plan, apiKey))
+                .ConfigureAwait(false);
+            var rows = await ReadJsonAsync<ExchangeListItem[]>(response, endpoint, timeout.Token).ConfigureAwait(false);
+            if (rows.Any(row => string.IsNullOrWhiteSpace(row?.Id) || string.IsNullOrWhiteSpace(row.Name)))
+                throw new JsonException("Exchange entries require an ID and display name.");
+            return new ExchangeList(_clock.GetUtcNow(), Array.AsReadOnly(rows));
+        }
+    }
+}

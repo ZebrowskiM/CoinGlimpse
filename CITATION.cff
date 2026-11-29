@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "If you reference this software in your work, please cite it using the metadata below."
+message: "If you use CoinGlimpse in your research, please cite the software, link to its repository, and include the release tag or commit SHA you used."
 title: CoinGlimpse
 type: software
 abstract: >-
-  CoinGlimpse is an ASP.NET Core API for retrieving supported cryptocurrency
-  coins and their current market data from CoinGecko in a selected currency
-  (USD by default). It provides coin-list and coin-detail endpoints through a custom HTTP client.
+  CoinGlimpse is a C# client and ASP.NET Core sample API for CoinGecko market
+  data. It retrieves coin details, batches watchlist quotes, and calculates
+  simple and exponential moving averages locally from daily price history.
 authors:
   - family-names: Zebrowski
     given-names: Marek
@@ -14,6 +14,8 @@ keywords:
   - CoinGecko
   - ASP.NET Core
   - market data
+  - time series
+  - moving averages
 repository-code: https://github.com/ZebrowskiM/CoinGlimpse
 url: https://github.com/ZebrowskiM/CoinGlimpse
-license: Apache-2.0
+license: MIT

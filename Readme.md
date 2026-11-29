@@ -205,13 +205,16 @@ parsing, mapping, and caching; it does not measure real network latency.
 
 ## License and citation
 
-The original project code and documentation are licensed under the [Apache
-License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party
-dependencies and CoinGecko data are not covered by this grant and remain
-subject to their own terms.
+The original CoinGlimpse code and documentation are available under the
+[MIT License](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party
+dependencies retain their own licenses. Use of CoinGecko data is governed by
+[CoinGecko’s API terms](https://www.coingecko.com/en/api_terms).
 
-If you reference this project in a paper, post, or other work, please cite
-[Marek Zebrowski's CoinGlimpse](https://github.com/ZebrowskiM/CoinGlimpse).
-GitHub's **Cite this repository** button uses the metadata in
-[CITATION.cff](CITATION.cff). If reproducibility matters, include the commit
-you used.
+If you use CoinGlimpse in a paper, notebook, or research dataset, please cite
+the software and link to its repository. A suggested citation is:
+
+> Zebrowski, M. *CoinGlimpse* [Computer software]. https://github.com/ZebrowskiM/CoinGlimpse
+
+For reproducibility, include the release tag or commit SHA you used. GitHub’s
+**Cite this repository** button provides APA and BibTeX citations from
+[CITATION.cff](CITATION.cff).

@@ -203,6 +203,17 @@ ignored by Git. Compare measurements on the same machine, runtime, and build
 configuration. The local handler measures client-side request setup, JSON
 parsing, mapping, and caching; it does not measure real network latency.
 
+## Current tickers by exchange
+
+`GET /api/coins/bitcoin/tickers?exchangeId=kraken&page=1` requests one page for
+one CoinGecko coin ID and exchange ID. The page defaults to 1. Request the next
+page explicitly to read more pairs. An empty ticker list is a successful read.
+
+Each ticker includes the venue ID and name, base and quote assets, decimal last
+price in the pair's quote asset, provider timestamp, and provider stale flag.
+The analysis endpoint continues to use aggregate CoinGecko prices across venues.
+C# callers can use `GetExchangeTickersAsync("bitcoin", "kraken", page: 1)`.
+
 ## License and citation
 
 The original CoinGlimpse code and documentation are available under the

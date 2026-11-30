@@ -36,6 +36,7 @@ namespace CoinGlimpse
             services.AddSingleton<CoinCatalogCache>();
             services.AddSingleton<CoinQuoteCache>();
             services.AddSingleton<CoinHistoryCache>();
+            services.AddSingleton<ExchangeDiscoveryCache>();
             services.AddHttpClient(nameof(ICryptoManager))
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
                 {

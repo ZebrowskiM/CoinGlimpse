@@ -35,7 +35,8 @@ namespace CoinGlimpse.External.Crypto
             CoinCatalogCache catalog = null,
             CoinQuoteCache quoteCache = null,
             TimeProvider clock = null,
-            CoinHistoryCache historyCache = null)
+            CoinHistoryCache historyCache = null,
+            ExchangeDiscoveryCache exchangeCache = null)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -45,6 +46,7 @@ namespace CoinGlimpse.External.Crypto
             _catalog = catalog ?? new CoinCatalogCache(_clock);
             _quoteCache = quoteCache ?? new CoinQuoteCache(_clock);
             _history = historyCache ?? new CoinHistoryCache(_clock);
+            _exchanges = exchangeCache ?? new ExchangeDiscoveryCache(_clock);
             ValidateBaseUrl();
             ConfigureHttpClient();
         }
@@ -362,7 +364,7 @@ namespace CoinGlimpse.External.Crypto
 
                 var retryAfter = response.Headers.RetryAfter;
                 TimeSpan? providerDelay = retryAfter?.Delta;
-                if (quoteProvider.HasValue && retryAfter?.Date is DateTimeOffset retryDate)
+                if (requestBudget.HasValue && retryAfter?.Date is DateTimeOffset retryDate)
                     providerDelay = retryDate - _clock.GetUtcNow();
                 if (statusCode == 429 && quoteProvider is { } limitedProvider)
                 {

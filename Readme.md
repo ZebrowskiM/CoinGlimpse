@@ -203,6 +203,34 @@ ignored by Git. Compare measurements on the same machine, runtime, and build
 configuration. The local handler measures client-side request setup, JSON
 parsing, mapping, and caching; it does not measure real network latency.
 
+## Current tickers by exchange
+
+Populate a venue picker with `GET /api/exchanges` or
+`CryptoManager.GetExchangesAsync()`. The result contains a `retrievedAt` timestamp
+and an `exchanges` array of `{ "id": "kraken", "name": "Kraken" }` entries.
+Use the name for display and pass the ID to the ticker route.
+
+The exchange list loads on demand. The sample host shares equivalent reads for
+one hour across requests, scoped by provider, plan, and API key. Configure
+`CoinGecko:ExchangeListCacheDuration` and `CoinGecko:ExchangeListCacheCapacity`
+(default 32 provider/credential combinations) to adjust retention.
+
+`GET /api/coins/bitcoin/tickers?exchangeId=kraken&page=1` requests one page for
+one CoinGecko coin ID and exchange ID. The page defaults to 1. Request the next
+page explicitly to read more pairs. An empty ticker list is a successful read.
+
+Ticker pages are cached on demand for 60 seconds, with up to 128 entries in the
+sample host. Configure `CoinGecko:TickerCacheDuration` and
+`CoinGecko:TickerCacheCapacity` to change these defaults. Requests for the same
+normalized coin ID, exchange ID, and page share a fetch within the same provider,
+plan, and API credential. Each cached row retains its original provider timestamp
+and stale flag.
+
+Each ticker includes the venue ID and name, base and quote assets, decimal last
+price in the pair's quote asset, provider timestamp, and provider stale flag.
+The analysis endpoint continues to use aggregate CoinGecko prices across venues.
+C# callers can use `GetExchangeTickersAsync("bitcoin", "kraken", page: 1)`.
+
 ## License and citation
 
 The original CoinGlimpse code and documentation are available under the

@@ -54,7 +54,9 @@ See CoinGecko's [live list of supported currencies](https://api.coingecko.com/ap
 
 ## Build and run
 
-The projects target .NET 11. Build and test from the repository root:
+The C# client targets .NET 10 LTS. The ASP.NET Core sample host targets .NET 11
+and consumes the same client. Install both SDKs to run the complete fixture suite
+from the repository root:
 
 ```powershell
 dotnet build .\CoinGlimpse.sln

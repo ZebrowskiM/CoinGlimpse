@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily price and moving averages · CoinGlimpse</title>
+  <style>
+    :root { font: 100%/1.5 system-ui, sans-serif; color: #182e36; background: #f6f8f7; }
+    main { max-width: 52rem; margin: 3rem auto; padding: 0 1rem; }
+    figure { margin: 1rem 0; padding: 1rem; background: white; }
+    canvas { display: block; width: 100%; height: auto; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { padding: .35rem .6rem; text-align: right; border-bottom: 1px solid #ccd8d7; }
+    th:first-child, td:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Daily price and moving averages</h1>
+  <p id="status" role="status">Loading analysis…</p>
+  <figure hidden>
+    <canvas width="800" height="310" aria-label="Daily prices and moving averages. Values are in the table below." role="img"></canvas>
+    <figcaption id="legend"></figcaption>
+  </figure>
+  <details hidden>
+    <summary>Daily values</summary>
+    <table><thead><tr><th>Date (UTC)</th><th>Price</th><th>SMA</th><th>EMA</th></tr></thead>
+      <tbody></tbody></table>
+  </details>
+</main>
+<script type="module" src="chart.js"></script>
+</body>
+</html>

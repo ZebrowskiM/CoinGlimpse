@@ -4,6 +4,27 @@ CoinGlimpse is an ASP.NET Core API for retrieving cryptocurrency data from
 CoinGecko. The production integration uses a small in-house `HttpClient`
 wrapper rather than a third-party CoinGecko SDK.
 
+## Render your first chart
+
+From the repository root, serve the sample with Python 3:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory samples/first-chart
+```
+
+Open <http://127.0.0.1:8000/>. The chart reads four synthetic daily prices from
+a local fixture and uses zero API credits. Expand **Daily values** to see the
+three-day indicators warm up. The fourth day shows a price of 13 USD, an SMA
+of 13 and an EMA of 12.5.
+
+To connect your own frontend, serve the page from the same origin as the
+CoinGlimpse API (or use a local development proxy). In [chart.js](samples/first-chart/chart.js)
+set `analysisUrl` to `/api/coins/bitcoin/analysis?currency=usd&days=90&interval=daily&sma=20&ema=50`.
+Configure your Demo key on the backend using the CoinGecko configuration below.
+Each point contains a UTC timestamp, price and nullable overlays. The daily
+route accepts 1 to 365 days. Attribute live market data to
+[CoinGecko](https://www.coingecko.com/en/api) in your frontend.
+
 ## Supported endpoints
 
 | CoinGlimpse route | CoinGecko route | Description |

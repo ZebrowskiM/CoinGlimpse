@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -39,12 +40,14 @@ namespace CoinGlimpse.External.Crypto
             ExchangeDiscoveryCache.TickerKey key, string apiKey)
         {
             var (provider, coin, exchange, page) = key;
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
+            var startedAt = Stopwatch.GetTimestamp();
+            using var timeout = new CancellationTokenSource(ExchangeRequestBudget, _clock);
             var cancellationToken = timeout.Token;
             const string endpoint = "coins/{id}/tickers";
             var uri = $"coins/{Uri.EscapeDataString(coin)}/tickers?exchange_ids={Uri.EscapeDataString(exchange)}" +
                 $"&page={page.ToString(CultureInfo.InvariantCulture)}";
-            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (provider.Plan, apiKey))
+            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (provider.Plan, apiKey),
+                (startedAt, ExchangeRequestBudget))
                 .ConfigureAwait(false);
             var data = await ReadJsonAsync<TickerResponse>(response, endpoint, cancellationToken).ConfigureAwait(false);
             if (data.Tickers == null)

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -21,6 +22,7 @@ namespace CoinGlimpse.External.Crypto
 
     public partial class CryptoManager
     {
+        private static readonly TimeSpan ExchangeRequestBudget = TimeSpan.FromSeconds(30);
         private readonly ExchangeDiscoveryCache _exchanges;
 
         public Task<ExchangeList> GetExchangesAsync(CancellationToken cancellationToken = default)
@@ -36,8 +38,10 @@ namespace CoinGlimpse.External.Crypto
         private async Task<ExchangeList> FetchExchangesAsync(CoinGeckoPlan plan, string apiKey)
         {
             const string endpoint = "exchanges/list";
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
-            using var response = await SendWithRetryAsync(endpoint, endpoint, timeout.Token, (plan, apiKey))
+            var startedAt = Stopwatch.GetTimestamp();
+            using var timeout = new CancellationTokenSource(ExchangeRequestBudget, _clock);
+            using var response = await SendWithRetryAsync(endpoint, endpoint, timeout.Token, (plan, apiKey),
+                (startedAt, ExchangeRequestBudget))
                 .ConfigureAwait(false);
             var rows = await ReadJsonAsync<ExchangeListItem[]>(response, endpoint, timeout.Token).ConfigureAwait(false);
             if (rows.Any(row => string.IsNullOrWhiteSpace(row?.Id) || string.IsNullOrWhiteSpace(row.Name)))

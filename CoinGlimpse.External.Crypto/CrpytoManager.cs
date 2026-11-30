@@ -364,7 +364,7 @@ namespace CoinGlimpse.External.Crypto
 
                 var retryAfter = response.Headers.RetryAfter;
                 TimeSpan? providerDelay = retryAfter?.Delta;
-                if (quoteProvider.HasValue && retryAfter?.Date is DateTimeOffset retryDate)
+                if (requestBudget.HasValue && retryAfter?.Date is DateTimeOffset retryDate)
                     providerDelay = retryDate - _clock.GetUtcNow();
                 if (statusCode == 429 && quoteProvider is { } limitedProvider)
                 {

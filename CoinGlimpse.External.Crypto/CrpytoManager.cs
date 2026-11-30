@@ -236,14 +236,14 @@ namespace CoinGlimpse.External.Crypto
             CancellationToken cancellationToken,
             (CoinGeckoPlan Plan, string ApiKey)? credentials = null,
             (long StartedAt, TimeSpan Duration)? requestBudget = null,
-            CoinQuoteCache.Provider? quoteProvider = null)
+            CoinQuoteCache.Provider? cooldownProvider = null)
         {
             var (plan, apiKey) = credentials ?? (_options.Plan, _options.ApiKey);
             var retryAttempts = Math.Clamp(_options.MaxRetryAttempts, 0, 5);
 
             for (var attempt = 0; ; attempt++)
             {
-                if (quoteProvider is { } provider)
+                if (cooldownProvider is { } provider)
                     _quoteCache.CheckCooldown(provider);
                 using var request = new HttpRequestMessage(HttpMethod.Get, relativeUrl);
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -366,7 +366,7 @@ namespace CoinGlimpse.External.Crypto
                 TimeSpan? providerDelay = retryAfter?.Delta;
                 if (requestBudget.HasValue && retryAfter?.Date is DateTimeOffset retryDate)
                     providerDelay = retryDate - _clock.GetUtcNow();
-                if (statusCode == 429 && quoteProvider is { } limitedProvider)
+                if (statusCode == 429 && cooldownProvider is { } limitedProvider)
                 {
                     providerDelay ??= TimeSpan.FromSeconds(1);
                     _quoteCache.RecordCooldown(limitedProvider, providerDelay.Value);

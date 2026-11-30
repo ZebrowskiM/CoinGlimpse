@@ -31,17 +31,17 @@ namespace CoinGlimpse.External.Crypto
             var apiKey = _options.ApiKey;
             var provider = new CoinQuoteCache.Provider(_httpClient.BaseAddress, _options.Plan, ConvertCredentialToHash(apiKey));
             var pending = _exchanges.Lists.GetOrFetch(provider, _options.ExchangeListCacheDuration,
-                _options.ExchangeListCacheCapacity, () => FetchExchangesAsync(provider.Plan, apiKey), out _);
+                _options.ExchangeListCacheCapacity, () => FetchExchangesAsync(provider, apiKey), out _);
             return pending.WaitAsync(cancellationToken);
         }
 
-        private async Task<ExchangeList> FetchExchangesAsync(CoinGeckoPlan plan, string apiKey)
+        private async Task<ExchangeList> FetchExchangesAsync(CoinQuoteCache.Provider provider, string apiKey)
         {
             const string endpoint = "exchanges/list";
             var startedAt = Stopwatch.GetTimestamp();
             using var timeout = new CancellationTokenSource(ExchangeRequestBudget, _clock);
-            using var response = await SendWithRetryAsync(endpoint, endpoint, timeout.Token, (plan, apiKey),
-                (startedAt, ExchangeRequestBudget))
+            using var response = await SendWithRetryAsync(endpoint, endpoint, timeout.Token, (provider.Plan, apiKey),
+                (startedAt, ExchangeRequestBudget), provider)
                 .ConfigureAwait(false);
             var rows = await ReadJsonAsync<ExchangeListItem[]>(response, endpoint, timeout.Token).ConfigureAwait(false);
             if (rows.Any(row => string.IsNullOrWhiteSpace(row?.Id) || string.IsNullOrWhiteSpace(row.Name)))

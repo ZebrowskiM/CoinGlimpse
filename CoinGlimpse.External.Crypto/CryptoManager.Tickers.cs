@@ -47,7 +47,7 @@ namespace CoinGlimpse.External.Crypto
             var uri = $"coins/{Uri.EscapeDataString(coin)}/tickers?exchange_ids={Uri.EscapeDataString(exchange)}" +
                 $"&page={page.ToString(CultureInfo.InvariantCulture)}";
             using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (provider.Plan, apiKey),
-                (startedAt, ExchangeRequestBudget))
+                (startedAt, ExchangeRequestBudget), provider)
                 .ConfigureAwait(false);
             var data = await ReadJsonAsync<TickerResponse>(response, endpoint, cancellationToken).ConfigureAwait(false);
             if (data.Tickers == null)

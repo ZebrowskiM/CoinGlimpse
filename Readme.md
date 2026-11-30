@@ -25,6 +25,33 @@ Each point contains a UTC timestamp, price and nullable overlays. The daily
 route accepts 1 to 365 days. Attribute live market data to
 [CoinGecko](https://www.coingecko.com/en/api) in your frontend.
 
+## Call the client from C#
+
+With the .NET 10 SDK, run either console example from the repository root:
+
+```sh
+dotnet run --project samples/console
+dotnet run --project samples/console -- --di
+```
+
+Both commands request two USD quotes in one batch. The default constructs
+`CryptoManager` directly. The `--di` example resolves the typed HTTP client
+through `IQuoteService` and registers the shared quote cache in the container.
+The [sample code](samples/console/Program.cs) runs without an ASP.NET Core host.
+
+The fixture handles the request in memory and returns historical synthetic prices:
+
+```text
+Synthetic fixture
+bitcoin USD 42.50 (stale)
+ethereum USD 12.75 (stale)
+```
+
+For an opt-in live read, set `CoinGecko__ApiKey` in your local server-side
+environment and add `--live`, for example
+`dotnet run --project samples/console -- --di --live`. This uses your Demo
+credits. The fixture remains the default even when the variable is set.
+
 ## Supported endpoints
 
 | CoinGlimpse route | CoinGecko route | Description |

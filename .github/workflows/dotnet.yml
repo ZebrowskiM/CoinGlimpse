@@ -27,3 +27,13 @@ jobs:
       run: dotnet test CoinGlimpse.Tests --framework net10.0 --no-build --verbosity normal
     - name: Test sample host and client on .NET 11
       run: dotnet test CoinGlimpse.Tests --framework net11.0 --no-build --verbosity normal
+    - name: Run plain and DI console quickstarts with fixtures
+      run: |
+        dotnet build samples/console
+        for mode in plain di; do
+          args=()
+          if [[ "$mode" == di ]]; then args+=(--di); fi
+          output=$(dotnet run --no-build --project samples/console -- "${args[@]}")
+          echo "$output"
+          diff -u <(printf '%s\n' 'Synthetic fixture' 'bitcoin USD 42.50 (stale)' 'ethereum USD 12.75 (stale)') <(echo "$output")
+        done

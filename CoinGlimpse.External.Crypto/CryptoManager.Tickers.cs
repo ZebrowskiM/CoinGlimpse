@@ -25,10 +25,27 @@ namespace CoinGlimpse.External.Crypto
             if (page < 1)
                 throw new ArgumentOutOfRangeException(nameof(page), "Pages start at one.");
 
+            cancellationToken.ThrowIfCancellationRequested();
+            var apiKey = _options.ApiKey;
+            var provider = new CoinQuoteCache.Provider(_httpClient.BaseAddress, _options.Plan, ConvertCredentialToHash(apiKey));
+            var key = new ExchangeDiscoveryCache.TickerKey(provider, coin, exchange, page);
+            var pending = _exchanges.Pages.GetOrFetch(key, _options.TickerCacheDuration, _options.TickerCacheCapacity,
+                () => FetchTickerPageAsync(key, apiKey), out _);
+            var cached = await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return cached.Page;
+        }
+
+        private async Task<ExchangeDiscoveryCache.CachedPage> FetchTickerPageAsync(
+            ExchangeDiscoveryCache.TickerKey key, string apiKey)
+        {
+            var (provider, coin, exchange, page) = key;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
+            var cancellationToken = timeout.Token;
             const string endpoint = "coins/{id}/tickers";
             var uri = $"coins/{Uri.EscapeDataString(coin)}/tickers?exchange_ids={Uri.EscapeDataString(exchange)}" +
                 $"&page={page.ToString(CultureInfo.InvariantCulture)}";
-            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken).ConfigureAwait(false);
+            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (provider.Plan, apiKey))
+                .ConfigureAwait(false);
             var data = await ReadJsonAsync<TickerResponse>(response, endpoint, cancellationToken).ConfigureAwait(false);
             if (data.Tickers == null)
                 throw new JsonException("Missing ticker list.");
@@ -46,7 +63,8 @@ namespace CoinGlimpse.External.Crypto
                 tickers.Add(new ExchangeTicker(exchange, row.Market.Name, row.Base, row.Target,
                     row.Last.Value, row.Timestamp.Value, row.IsStale.Value));
             }
-            return new ExchangeTickerPage(coin, exchange, page, tickers.AsReadOnly());
+            var result = new ExchangeTickerPage(coin, exchange, page, tickers.AsReadOnly());
+            return new ExchangeDiscoveryCache.CachedPage(result, _clock.GetUtcNow());
         }
 
         private static string NormalizeTickerId(string value, string parameter)

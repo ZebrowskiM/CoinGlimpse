@@ -12,6 +12,9 @@ namespace CoinGlimpse.External.Crypto
 
     public sealed class ExchangeDiscoveryCache(TimeProvider clock)
     {
+        internal readonly record struct TickerKey(CoinQuoteCache.Provider Provider, string Coin, string Exchange, int Page);
+        internal sealed record CachedPage(ExchangeTickerPage Page, DateTimeOffset RetrievedAt);
+        internal OnDemandCache<TickerKey, CachedPage> Pages { get; } = new(clock, value => value.RetrievedAt);
         internal OnDemandCache<CoinQuoteCache.Provider, ExchangeList> Lists { get; } =
             new(clock, list => list.RetrievedAt);
     }

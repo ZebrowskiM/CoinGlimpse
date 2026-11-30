@@ -219,6 +219,13 @@ one hour across requests, scoped by provider, plan, and API key. Configure
 one CoinGecko coin ID and exchange ID. The page defaults to 1. Request the next
 page explicitly to read more pairs. An empty ticker list is a successful read.
 
+Ticker pages are cached on demand for 60 seconds, with up to 128 entries in the
+sample host. Configure `CoinGecko:TickerCacheDuration` and
+`CoinGecko:TickerCacheCapacity` to change these defaults. Requests for the same
+normalized coin ID, exchange ID, and page share a fetch within the same provider,
+plan, and API credential. Each cached row retains its original provider timestamp
+and stale flag.
+
 Each ticker includes the venue ID and name, base and quote assets, decimal last
 price in the pair's quote asset, provider timestamp, and provider stale flag.
 The analysis endpoint continues to use aggregate CoinGecko prices across venues.

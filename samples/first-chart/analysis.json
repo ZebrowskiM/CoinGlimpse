@@ -1,0 +1,16 @@
+{
+  "coinId": "bitcoin",
+  "currency": "USD",
+  "source": "coingecko_aggregate",
+  "interval": "daily",
+  "retrievedAt": "2026-01-05T01:00:00Z",
+  "latestObservationAt": "2026-01-04T00:00:00Z",
+  "smaPeriod": 3,
+  "emaPeriod": 3,
+  "points": [
+    { "timestamp": "2026-01-01T00:00:00Z", "price": 10, "sma": null, "ema": null },
+    { "timestamp": "2026-01-02T00:00:00Z", "price": 12, "sma": null, "ema": null },
+    { "timestamp": "2026-01-03T00:00:00Z", "price": 14, "sma": 12, "ema": 12 },
+    { "timestamp": "2026-01-04T00:00:00Z", "price": 13, "sma": 13, "ema": 12.5 }
+  ]
+}

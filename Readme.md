@@ -4,6 +4,68 @@ CoinGlimpse is an ASP.NET Core API for retrieving cryptocurrency data from
 CoinGecko. The production integration uses a small in-house `HttpClient`
 wrapper rather than a third-party CoinGecko SDK.
 
+## Render your first chart
+
+From the repository root, serve the sample with Python 3:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory samples/first-chart
+```
+
+Open <http://127.0.0.1:8000/>. The chart reads four synthetic daily prices from
+a local fixture and uses zero API credits. Expand **Daily values** to see the
+three-day indicators warm up. The fourth day shows a price of 13 USD, an SMA
+of 13 and an EMA of 12.5.
+
+To connect your own frontend, serve the page from the same origin as the
+CoinGlimpse API (or use a local development proxy). In [chart.js](samples/first-chart/chart.js)
+set `analysisUrl` to `/api/coins/bitcoin/analysis?currency=usd&days=90&interval=daily&sma=20&ema=50`.
+Configure your Demo key on the backend using the CoinGecko configuration below.
+Each point contains a UTC timestamp, price and nullable overlays. The daily
+route accepts 1 to 365 days. Attribute live market data to
+[CoinGecko](https://www.coingecko.com/en/api) in your frontend.
+
+## Call the client from C#
+
+With the .NET 10 SDK, run either console example from the repository root:
+
+```sh
+dotnet run --project samples/console
+dotnet run --project samples/console -- --di
+```
+
+Both commands request two USD quotes in one batch. The default constructs
+`CryptoManager` directly. The `--di` example resolves the typed HTTP client
+through `IQuoteService` and registers the shared quote cache in the container.
+The [sample code](samples/console/Program.cs) runs without an ASP.NET Core host.
+
+The fixture handles the request in memory and returns historical synthetic prices:
+
+```text
+Synthetic fixture
+bitcoin USD 42.50 (stale)
+ethereum USD 12.75 (stale)
+```
+
+For an opt-in live read, set `CoinGecko__ApiKey` in your local server-side
+environment and add `--live`, for example
+`dotnet run --project samples/console -- --di --live`. This uses your Demo
+credits. The fixture remains the default even when the variable is set.
+
+### Verify a local package install
+
+From the repository root, run `python3 scripts/verify-package.py` with the
+.NET 10 SDK and Python 3. The script packs the client and its two project
+dependencies into a temporary NuGet feed, installs the client into a fresh
+console project, and checks the plain C# and DI fixture output shown above.
+Restore uses NuGet.org for third-party dependencies. The temporary feed and
+consumer are removed when the check finishes.
+
+The MIT license covers CoinGlimpse software. For a frontend using live data,
+credit CoinGecko and link to its API page. Check your plan's terms before
+redistributing data or exposing a public proxy.
+[API terms](https://www.coingecko.com/en/api_terms) · [Plans and attribution](https://www.coingecko.com/en/api/pricing)
+
 ## Supported endpoints
 
 | CoinGlimpse route | CoinGecko route | Description |
@@ -33,7 +95,9 @@ See CoinGecko's [live list of supported currencies](https://api.coingecko.com/ap
 
 ## Build and run
 
-The projects target .NET 11. Build and test from the repository root:
+The C# client targets .NET 10 LTS. The ASP.NET Core sample host targets .NET 11
+and consumes the same client. Install both SDKs to run the complete fixture suite
+from the repository root:
 
 ```powershell
 dotnet build .\CoinGlimpse.sln

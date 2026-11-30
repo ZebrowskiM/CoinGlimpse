@@ -52,6 +52,20 @@ environment and add `--live`, for example
 `dotnet run --project samples/console -- --di --live`. This uses your Demo
 credits. The fixture remains the default even when the variable is set.
 
+### Verify a local package install
+
+From the repository root, run `python3 scripts/verify-package.py` with the
+.NET 10 SDK and Python 3. The script packs the client and its two project
+dependencies into a temporary NuGet feed, installs the client into a fresh
+console project, and checks the plain C# and DI fixture output shown above.
+Restore uses NuGet.org for third-party dependencies. The temporary feed and
+consumer are removed when the check finishes.
+
+The MIT license covers CoinGlimpse software. For a frontend using live data,
+credit CoinGecko and link to its API page. Check your plan's terms before
+redistributing data or exposing a public proxy.
+[API terms](https://www.coingecko.com/en/api_terms) · [Plans and attribution](https://www.coingecko.com/en/api/pricing)
+
 ## Supported endpoints
 
 | CoinGlimpse route | CoinGecko route | Description |

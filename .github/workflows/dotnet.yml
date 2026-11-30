@@ -37,3 +37,5 @@ jobs:
           echo "$output"
           diff -u <(printf '%s\n' 'Synthetic fixture' 'bitcoin USD 42.50 (stale)' 'ethereum USD 12.75 (stale)') <(echo "$output")
         done
+    - name: Verify the quickstart from locally packed NuGet packages
+      run: python3 scripts/verify-package.py

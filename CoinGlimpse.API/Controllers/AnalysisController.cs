@@ -17,16 +17,16 @@ namespace CoinGlimpse.Controllers
         [HttpGet]
         public async Task<ActionResult<DailyPriceAnalysis>> Get(string coinId, [FromQuery] string currency = "usd",
             [FromQuery] int days = 90, [FromQuery] string interval = "daily", [FromQuery] int sma = 20,
-            [FromQuery] int ema = 50, CancellationToken cancellationToken = default)
+            [FromQuery] int ema = 50, CancellationToken cancellationToken = default, [FromQuery] int? rsi = null)
         {
             if (!string.Equals(interval?.Trim(), "daily", StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { code = "invalid_analysis", message = "The supported interval is daily." });
 
             try
             {
-                return Ok(await manager.GetDailyAnalysisAsync(coinId, days, sma, ema, currency, cancellationToken));
+                return Ok(await manager.GetDailyAnalysisAsync(coinId, days, sma, ema, currency, rsi, cancellationToken));
             }
-            catch (ArgumentException ex) when (ex.ParamName is "days" or "currency" or "coinId" or "smaPeriod" or "emaPeriod")
+            catch (ArgumentException ex) when (ex.ParamName is "days" or "currency" or "coinId" or "smaPeriod" or "emaPeriod" or "rsiPeriod")
             {
                 return BadRequest(new { code = "invalid_analysis", message = ex.Message });
             }

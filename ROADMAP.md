@@ -1,45 +1,19 @@
 # CoinGlimpse roadmap
 
-A developer should be able to clone CoinGlimpse, configure one free CoinGecko Demo key on the server, and draw a chart from their own frontend with one request. The .NET client should also work directly from C#. Fetch data on demand, share cached reads, and calculate indicators locally.
+CoinGlimpse gives frontend developers chart-ready market data and local technical indicators with one server-side CoinGecko Demo key. C# consumers can call the client directly. The [developer quickstart](Readme.md) includes a chart that runs from fixtures without a key.
 
-## Delivery order
+## Delivered on `master`
 
-### 1. [Verify shared catalog caching and deterministic coin lookup](https://github.com/ZebrowskiM/CoinGlimpse/issues/12)
+| Milestone | What a developer can rely on | Issue and merged PR |
+| --- | --- | --- |
+| Catalog and lookup | List and detail requests share an on-demand catalog. An exact coin ID wins over a symbol, and an ambiguous symbol returns candidates. USD remains the default. | [#12](https://github.com/ZebrowskiM/CoinGlimpse/issues/12) · [#17](https://github.com/ZebrowskiM/CoinGlimpse/pull/17) |
+| Batched watchlist | Ten coin IDs share one upstream price request. An equivalent read within the cache lifetime costs zero additional calls. Each quote reports missing or stale data. | [#13](https://github.com/ZebrowskiM/CoinGlimpse/issues/13) · [#19](https://github.com/ZebrowskiM/CoinGlimpse/pull/19) |
+| Daily price history | One analysis request returns aggregate prices, SMA and EMA on a UTC timeline. Changing indicator periods reuses cached prices. | [#14](https://github.com/ZebrowskiM/CoinGlimpse/issues/14) · [#20](https://github.com/ZebrowskiM/CoinGlimpse/pull/20) |
+| Exchange selection | A frontend can list venues and page through current tickers for a coin on one exchange. Discovery and ticker requests share the provider cooldown for the same credential. | [#15](https://github.com/ZebrowskiM/CoinGlimpse/issues/15) · [#22](https://github.com/ZebrowskiM/CoinGlimpse/pull/22), [#23](https://github.com/ZebrowskiM/CoinGlimpse/issues/23) · [#24](https://github.com/ZebrowskiM/CoinGlimpse/pull/24) |
+| Developer quickstart | Developers can render a fixture-backed chart or use the .NET 10 client directly. CI builds the .NET 11 sample host and exercises the quickstarts from a clean local package install. | [#16](https://github.com/ZebrowskiM/CoinGlimpse/issues/16) · [#25](https://github.com/ZebrowskiM/CoinGlimpse/pull/25) |
 
-First PR scope. The cache and a concurrent controller test landed in 45d00a9. Their build and test results still need verification.
+## Follow-up work
 
-- [ ] Run the .NET 11 restore, build and fixture-backed suite. Record failures. Preserve existing routes and the USD default.
-- [ ] Test shared refresh, configurable TTL, caller cancellation, bounded stale fallback, refresh backoff, empty responses and cold-start recovery with fake HTTP and time.
-- [ ] Trim and validate consistently, allow long IDs within a documented limit, prefer canonical IDs, and return candidates for duplicate symbols. Cover 400, 404, ambiguity and sanitized provider errors.
+The daily Wilder RSI proposal adds an optional overlay calculated from the same cached prices used for SMA and EMA. Its acceptance criteria and implementation are in [issue #26](https://github.com/ZebrowskiM/CoinGlimpse/issues/26) and [PR #27](https://github.com/ZebrowskiM/CoinGlimpse/pull/27).
 
-### 2. [Fetch ten watchlist quotes in one upstream request](https://github.com/ZebrowskiM/CoinGlimpse/issues/13)
-
-First user-facing milestone. Expose a typed GetQuotesAsync method and a sample endpoint backed by Demo /simple/price.
-
-- [ ] Normalize, deduplicate and cap canonical IDs. Cache equivalent batches by IDs and currency, bound cache size and isolate credentials.
-- [ ] Return decimal values, individual missing results and separate provider and retrieval timestamps. Honor Retry-After within a bounded request budget.
-- [ ] Fixture test ten coins in one call, zero calls for an equivalent cached read, independent currencies, stale or partial results, 429 and 5xx. Refresh on demand.
-
-### 3. [Return chart-ready price history with SMA and EMA](https://github.com/ZebrowskiM/CoinGlimpse/issues/14)
-
-Let a frontend plot a price series and two overlays with one request. Proposed route: GET /api/coins/bitcoin/analysis?currency=usd&days=90&interval=daily&sma=20&ema=50.
-
-- [ ] Use Demo market_chart with an explicit interval and a 365-day lookback limit. Identify the CoinGecko aggregate series, currency, UTC timestamps and freshness.
-- [ ] Compute SMA and EMA locally. Document EMA seeding, warm-up and gaps. Return aligned timestamps and nulls where an indicator is unavailable.
-- [ ] Test calculations against hand-checkable fixtures. Changing periods on a cached series must use zero additional upstream calls. Consider RSI after both indicators pass.
-
-### 4. [Expose exchange selection for current coin markets](https://github.com/ZebrowskiM/CoinGlimpse/issues/15)
-
-Give frontends a venue picker using the developer’s existing CoinGecko Demo key.
-
-- [ ] List exchange IDs from /exchanges/list and filter /coins/{id}/tickers using exchange_ids. Handle pagination and cache reads on demand.
-- [ ] Return venue, base and quote assets, last price, timestamp and stale flag. Preserve the legacy ExchangeInfo platform field.
-- [ ] Fixture-test exchange filtering and distinct cache entries. Label aggregate history separately from venue-specific tickers.
-
-### 5. [Ship a clone-and-run frontend quickstart and reusable C# client](https://github.com/ZebrowskiM/CoinGlimpse/issues/16)
-
-Make the first chart easy to render from a developer’s own frontend.
-
-- [ ] Document a fixture-backed start and an opt-in Demo key via server-side environment or user secrets. Include a frontend fetch example, response shape, limits and attribution.
-- [ ] Provide plain C# and DI examples, target .NET 10 LTS for the library and .NET 11 for the sample host, and verify both in CI.
-- [ ] Pack locally, install into a clean sample and run the quickstart. Review data rights and defer publication or deployment until Marek chooses a release.
+Use the [delivery tracker](https://github.com/ZebrowskiM/CoinGlimpse/issues/18) for current priorities and review status. NuGet publication and hosted deployment each require a separate release decision.

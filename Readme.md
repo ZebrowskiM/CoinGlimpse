@@ -267,7 +267,14 @@ ignored by Git. Compare measurements on the same machine, runtime, and build
 configuration. The local handler measures client-side request setup, JSON
 parsing, mapping, and caching; it does not measure real network latency.
 
-## Daily RSI in C#
+## Daily RSI
+
+Add `rsi=14` to the chart request, for example
+`GET /api/coins/bitcoin/analysis?days=90&rsi=14`. The response adds
+`rsiPeriod` and an `rsi` array. Each entry contains a UTC `timestamp` aligned
+with the corresponding price point and an `rsi` number or null during warm-up
+or on ineligible observations. Omit the parameter for the original chart response.
+Periods from 1 through 365 use the same cached price history.
 
 Call `history.CalculateRsi(period: 14)` on a `DailyPriceHistory` returned by
 `GetDailyPriceHistoryAsync` with `using CoinGlimpse.External.Crypto;`.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,6 +12,12 @@ namespace CoinGlimpse.External.Crypto
     public sealed record DailyPriceAnalysis(string CoinId, string Currency, DateTimeOffset RetrievedAt,
         int SmaPeriod, int EmaPeriod, IReadOnlyList<DailyIndicatorPoint> Points)
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? RsiPeriod { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<DailyRsiPoint> Rsi { get; init; }
+
         public string Source => "coingecko_aggregate";
         public string Interval => "daily";
         public DateTimeOffset? LatestObservationAt => Points.Count == 0 ? null : Points[^1].Timestamp;
@@ -18,9 +25,15 @@ namespace CoinGlimpse.External.Crypto
 
     public partial class CryptoManager
     {
+        public Task<DailyPriceAnalysis> GetDailyAnalysisAsync(string coinId, int days, int smaPeriod,
+            int emaPeriod, string currency = "usd", CancellationToken cancellationToken = default) =>
+            GetDailyAnalysisAsync(coinId, days, smaPeriod, emaPeriod, currency, null, cancellationToken);
+
         public async Task<DailyPriceAnalysis> GetDailyAnalysisAsync(string coinId, int days, int smaPeriod,
-            int emaPeriod, string currency = "usd", CancellationToken cancellationToken = default)
+            int emaPeriod, string currency, int? rsiPeriod, CancellationToken cancellationToken)
         {
+            if (rsiPeriod is < 1 or > 365)
+                throw new ArgumentOutOfRangeException(nameof(rsiPeriod));
             if (smaPeriod is < 1 or > 365)
                 throw new ArgumentOutOfRangeException(nameof(smaPeriod));
             if (emaPeriod is < 1 or > 365)
@@ -70,7 +83,11 @@ namespace CoinGlimpse.External.Crypto
                 points[i] = new(time, price, sma, ema);
             }
             return new(history.CoinId, history.Currency, history.RetrievedAt, smaPeriod, emaPeriod,
-                Array.AsReadOnly(points));
+                Array.AsReadOnly(points))
+            {
+                RsiPeriod = rsiPeriod,
+                Rsi = rsiPeriod is int period ? history.CalculateRsi(period) : null
+            };
         }
     }
 }

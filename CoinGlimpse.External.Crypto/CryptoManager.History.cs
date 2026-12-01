@@ -11,7 +11,16 @@ namespace CoinGlimpse.External.Crypto
     public sealed record PriceObservation(DateTimeOffset Timestamp, decimal Price);
 
     public sealed record DailyPriceHistory(string CoinId, string Currency, DateTimeOffset RetrievedAt,
-        IReadOnlyList<PriceObservation> Prices);
+        IReadOnlyList<PriceObservation> Prices)
+    {
+        internal bool IsEligibleDailyObservation(int index)
+        {
+            var time = Prices[index].Timestamp;
+            return time.UtcDateTime.TimeOfDay == TimeSpan.Zero && time <= RetrievedAt
+                && (index == 0 || Prices[index - 1].Timestamp != time)
+                && (index + 1 == Prices.Count || Prices[index + 1].Timestamp != time);
+        }
+    }
 
     public sealed class CoinHistoryCache(TimeProvider clock)
     {

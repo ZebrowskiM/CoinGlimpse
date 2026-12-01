@@ -267,6 +267,19 @@ ignored by Git. Compare measurements on the same machine, runtime, and build
 configuration. The local handler measures client-side request setup, JSON
 parsing, mapping, and caching; it does not measure real network latency.
 
+## Daily RSI in C#
+
+Call `history.CalculateRsi(period: 14)` on a `DailyPriceHistory` returned by
+`GetDailyPriceHistoryAsync` with `using CoinGlimpse.External.Crypto;`.
+The calculation uses the prices already in memory. Each result has the
+corresponding observation timestamp and a nullable RSI from 0 to 100.
+
+A period of 14 needs 15 consecutive eligible UTC-midnight prices. The first
+value uses the average gains and losses over 14 changes. Later changes use
+Wilder smoothing with weight 1/14. An all-gain window yields 100, an all-loss
+window yields 0, and a flat seed yields 50. Intraday, duplicate-midnight, and
+future observations have null RSI. A missing eligible day restarts warm-up.
+
 ## Current tickers by exchange
 
 Populate a venue picker with `GET /api/exchanges` or

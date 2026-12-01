@@ -41,10 +41,7 @@ namespace CoinGlimpse.External.Crypto
                 cancellationToken.ThrowIfCancellationRequested();
                 var (time, price) = prices[i];
                 points[i] = new(time, price, null, null);
-                if (time.TimeOfDay != TimeSpan.Zero || time > history.RetrievedAt)
-                    continue;
-                if ((i > 0 && prices[i - 1].Timestamp == time) ||
-                    (i + 1 < prices.Count && prices[i + 1].Timestamp == time))
+                if (!history.IsEligibleDailyObservation(i))
                     continue;
 
                 if (time - previous != TimeSpan.FromDays(1))

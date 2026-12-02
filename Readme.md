@@ -179,6 +179,12 @@ series). `retrievedAt` records when the backend fetched the series and stays
 the same on a cache hit. An intraday tail can be the newest sample even
 while its daily overlays are null.
 
+A cached chart remains available during a provider cooldown. On a cache miss,
+history shares the watchlist and exchange cooldown for the same provider, plan
+and credential. If a rate-limit retry cannot fit the 30-second history request
+budget, the route returns HTTP 429 with `provider_rate_limited` and `Retry-After`.
+Subsequent misses return the remaining wait without contacting CoinGecko.
+
 ### Daily moving averages
 
 Call `await manager.GetDailyAnalysisAsync("bitcoin", days: 90, smaPeriod: 20, emaPeriod: 50)`.

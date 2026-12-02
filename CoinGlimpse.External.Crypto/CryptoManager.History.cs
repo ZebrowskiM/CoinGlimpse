@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
@@ -31,6 +32,8 @@ namespace CoinGlimpse.External.Crypto
 
     public partial class CryptoManager
     {
+        private static readonly TimeSpan HistoryRequestBudget = TimeSpan.FromSeconds(30);
+
         public async Task<DailyPriceHistory> GetDailyPriceHistoryAsync(string coinId, int days,
             string currency = "usd", CancellationToken cancellationToken = default)
         {
@@ -56,14 +59,16 @@ namespace CoinGlimpse.External.Crypto
 
         private async Task<DailyPriceHistory> FetchHistoryAsync(CoinHistoryCache.Key key, string apiKey)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30), _clock);
+            var startedAt = Stopwatch.GetTimestamp();
+            using var timeout = new CancellationTokenSource(HistoryRequestBudget, _clock);
             var cancellationToken = timeout.Token;
             var id = key.CoinId;
             var unit = key.Currency;
             const string endpoint = "coins/{id}/market_chart";
             var uri = $"coins/{Uri.EscapeDataString(id)}/market_chart?vs_currency={unit}" +
                 $"&days={key.Days.ToString(CultureInfo.InvariantCulture)}&interval={key.Interval}";
-            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken, (key.Provider.Plan, apiKey)).ConfigureAwait(false);
+            using var response = await SendWithRetryAsync(endpoint, uri, cancellationToken,
+                (key.Provider.Plan, apiKey), (startedAt, HistoryRequestBudget), key.Provider).ConfigureAwait(false);
             var chart = await ReadJsonAsync<MarketChart>(response, endpoint, cancellationToken).ConfigureAwait(false);
             if (chart.Prices == null)
                 throw new JsonException("Historical response is missing prices.");
